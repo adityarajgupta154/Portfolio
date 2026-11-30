@@ -65,7 +65,7 @@ function Hero({ lang, cueOpacity }: { lang: Lang; cueOpacity: MotionValue<number
             {title}
           </motion.h1>
           {paragraphs.map((p, i) => (
-            <motion.p key={i} className="about-body" style={{ y: bodyY }}>
+            <motion.p key={i} className="about-body" style={{ y: bodyY, color: '#000000' }}>
               {p}
             </motion.p>
           ))}
