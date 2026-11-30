@@ -291,7 +291,7 @@ canvas {
   font-weight: 500;
   font-size: clamp(8px, 1.05vw, 16px);
   line-height: 1.2;
-  color: var(--ink);
+  color: #000000;
 }
 
 /* UI style */
