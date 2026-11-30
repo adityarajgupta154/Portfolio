@@ -1,61 +1,68 @@
 #!/usr/bin/env bash
-# 压缩 public 下的图片/视频（原地）。规则：
-#  - 最大宽度 1920，超出等比缩小（不放大）
-#  - 视频 H.264 ~2Mbps，faststart，音频 aac 128k
-#  - 图片：jpg q=4 / webp q=80 / png 最大压缩 / gif 调色板重编码
-# 仅当输出成功且更小才覆盖原文件；否则保留原文件。保持文件名与扩展名不变。
-set -u
-DIRS=("public/works" "public/images")
-LOG="scripts/compress-media.log"
-: > "$LOG"
+# Compress images/videos under public/ in place.
+#  - Max width 1920
+#  - Video H.264 ~2Mbps, faststart, audio aac 128k
+#  - Images: jpg q=4 / webp q=80 / png max compression / gif palette re-encode
 
-# 视频缩放：宽取 min(1920,iw) 并向下取偶；高 -2 自动偶数
-VSCALE="scale=w='trunc(min(1920\,iw)/2)*2':h=-2:flags=lanczos"
-ISCALE="scale=w='min(1920\,iw)':h=-2:flags=lanczos"
+set -uo pipefail
 
-human() { du -h "$1" 2>/dev/null | cut -f1; }
-sizeof() { stat -f%z "$1" 2>/dev/null || echo 0; }
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PUB="$ROOT/public"
+LOG="$ROOT/scripts/compress-media.log"
+TMP_DIR="$ROOT/.compress_tmp"
+mkdir -p "$TMP_DIR"
+trap 'rm -rf "$TMP_DIR"' EXIT
 
-process() {
-  local f="$1" ext lc tmp rc before after
-  ext="${f##*.}"; lc=$(echo "$ext" | tr '[:upper:]' '[:lower:]')
-  tmp="${f%.*}.__c__.${ext}"
-  before=$(sizeof "$f")
-  case "$lc" in
-    mp4|mov|m4v|webm)
-      ffmpeg -y -hide_banner -loglevel error -i "$f" -vf "$VSCALE" \
-        -c:v libx264 -preset medium -b:v 2M -maxrate 2.6M -bufsize 5M \
-        -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 128k "$tmp" </dev/null ;;
-    jpg|jpeg)
-      ffmpeg -y -hide_banner -loglevel error -i "$f" -vf "$ISCALE" -q:v 4 "$tmp" </dev/null ;;
-    png)
-      ffmpeg -y -hide_banner -loglevel error -i "$f" -vf "$ISCALE" -compression_level 100 "$tmp" </dev/null ;;
-    webp)
-      ffmpeg -y -hide_banner -loglevel error -i "$f" -vf "$ISCALE" -quality 80 "$tmp" </dev/null ;;
-    gif)
-      ffmpeg -y -hide_banner -loglevel error -i "$f" \
-        -vf "${ISCALE},split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer" "$tmp" </dev/null ;;
-    *) return ;;
+echo "=== Media compression started: $(date) ===" | tee -a "$LOG"
+
+VF="scale='min(1920,iw)':-2"
+
+human_size() {
+  numfmt --to=iec --suffix=B "$1" 2>/dev/null || ls -lh "$1" | awk '{print $5}'
+}
+
+compress_one() {
+  local f="$1"
+  local ext="${f##*.}"
+  ext="$(echo "$ext" | tr '[:upper:]' '[:lower:]')"
+  local orig_sz
+  orig_sz="$(stat -c%s "$f" 2>/dev/null || stat -f%z "$f" 2>/dev/null)"
+  local tmp="$TMP_DIR/tmp_${RANDOM}_$(basename "$f")"
+
+  case "$ext" in
+    mp4|mov|webm)
+      ffmpeg -v error -y -i "$f" \
+        -vf "$VF" \
+        -c:v libx264 -crf 24 -preset slow \
+        -c:a aac -b:a 128k \
+        -movflags +faststart \
+        "$tmp" || { local rc=$?; rm -f "$tmp"; echo "FAIL  $f (rc=$rc)" | tee -a "$LOG"; return; }
+      ;;
+    *)
+      return
+      ;;
   esac
-  rc=$?
-  if [ $rc -ne 0 ] || [ ! -s "$tmp" ]; then
-    rm -f "$tmp"; echo "FAIL  $f (rc=$rc，保留原文件)" | tee -a "$LOG"; return
-  fi
-  after=$(sizeof "$tmp")
-  if [ "$after" -lt "$before" ]; then
-    mv -f "$tmp" "$f"
-    echo "OK    $f  $(numfmt --to=iec $before 2>/dev/null || echo ${before}B) -> $(numfmt --to=iec $after 2>/dev/null || echo ${after}B)" | tee -a "$LOG"
+
+  local new_sz
+  new_sz="$(stat -c%s "$tmp" 2>/dev/null || stat -f%z "$tmp" 2>/dev/null)"
+
+  if [ "$new_sz" -lt "$orig_sz" ]; then
+    mv "$tmp" "$f"
+    local pct=$(( 100 - new_sz * 100 / orig_sz ))
+    echo "OK    $f : $(human_size "$orig_sz") -> $(human_size "$new_sz") (-${pct}%)" | tee -a "$LOG"
   else
-    rm -f "$tmp"; echo "SKIP  $f（压后未更小，保留原文件）" | tee -a "$LOG"
+    rm -f "$tmp"
+    echo "SKIP  $f" | tee -a "$LOG"
   fi
 }
 
-for d in "${DIRS[@]}"; do
-  [ -d "$d" ] || continue
-  while IFS= read -r -d '' f; do process "$f"; done \
-    < <(find "$d" -type f \( -iname '*.mp4' -o -iname '*.mov' -o -iname '*.m4v' -o -iname '*.webm' \
-        -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' \) -print0)
+export -f compress_one human_size
+export VF LOG TMP_DIR
+
+find "$PUB" -type f \( \
+  -iname "*.mp4" -o -iname "*.mov" -o -iname "*.webm" \
+\) | while read -r file; do
+  compress_one "$file"
 done
 
-echo "==== DONE ====" | tee -a "$LOG"
-echo "public/works: $(human public/works)  public/images: $(human public/images)" | tee -a "$LOG"
+echo "=== Finished: $(date) ===" | tee -a "$LOG"

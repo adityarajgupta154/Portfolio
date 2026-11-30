@@ -1,6 +1,7 @@
-// 移植自 cineko 仓库的 ZooopLogo（自包含 SVG，用 currentColor 取色）。
-// animated 时三个 O 的圆点绕各自字心旋转。
-export function ZooopLogo({ variant = 'horizontal', animated = false, ...props }) {
+import type { SVGProps } from 'react'
+
+// Self-contained SVG logo using currentColor.
+export function ZooopLogo({ variant = 'horizontal', animated = false, ...props }: { variant?: 'horizontal' | 'square'; animated?: boolean } & SVGProps<SVGSVGElement>) {
   if (variant === 'square') {
     return (
       <svg viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>

@@ -8,7 +8,7 @@ import { getWorkDoc } from '../data/workDocs'
 
 const EASE = [0.22, 1, 0.36, 1]
 
-// 极简清单的一行：作品名靠左、数据(播放量/标签)靠右、发丝线分隔；整行可点开全屏详情
+// Minimal line in works list: name on left, meta/tags on right
 function WorkLine({ item, onOpen }: { item: WorkListItem; onOpen: (item: WorkListItem) => void }) {
   const hasMeta = item.meta || (item.tags && item.tags.length)
   return (
@@ -31,7 +31,7 @@ function WorkLine({ item, onOpen }: { item: WorkListItem; onOpen: (item: WorkLis
   )
 }
 
-// 一张全高板块卡：左侧整高配图，右侧文字（编号 + 标题 + 清单）
+// Full height section card: left cover image, right details
 function SectionCard({
   section,
   data,
@@ -45,17 +45,21 @@ function SectionCard({
   const cover = SECTION_COVERS[section.id]
   return (
     <div className="wk-card">
-      <div className="wk-card-head">
-        <span className="wk-card-no">{section.no}</span>
-        <h3 className="wk-card-title">{section.title}</h3>
-        <span className="wk-card-tagline">{section.tagline}</span>
-      </div>
-      <div className="wk-card-cover">
-        {cover && !coverError ? (
-          <img src={cover} alt="" onError={() => setCoverError(true)} />
-        ) : (
-          <div className="wk-card-cover-ph" aria-hidden="true">
-            <span className="wk-card-cover-no">{section.no}</span>
+      <div className="wk-card-top">
+        <div className="wk-card-head">
+          <span className="wk-card-no">{section.no}</span>
+          <h3 className="wk-card-title">{section.title}</h3>
+          <span className="wk-card-tagline">{section.tagline}</span>
+        </div>
+        {cover && (
+          <div className="wk-card-cover">
+            {!coverError ? (
+              <img src={cover} alt="" onError={() => setCoverError(true)} />
+            ) : (
+              <div className="wk-card-cover-ph" aria-hidden="true">
+                <span className="wk-card-cover-no">{section.no}</span>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -64,7 +68,7 @@ function SectionCard({
   )
 }
 
-// 板块内的作品清单（items 扁平 / groups 分组 / awards · footer 底部小字）
+// Works list inside section (items flat / groups / awards / footer)
 function SectionWorks({
   section,
   data,
@@ -96,23 +100,33 @@ function SectionWorks({
           </div>
         ))}
 
-      {(section.awards || section.footer) && (
+      {(section.awards || section.footer || section.highlight) && (
         <div className="wk-foot">
+          {section.highlight && (
+            <p className="wk-foot-line">
+              <span className="wk-foot-label">HIGHLIGHT</span>
+              <span className="wk-foot-val">{section.highlight}</span>
+            </p>
+          )}
           {section.awards && (
             <p className="wk-foot-line">
               <span className="wk-foot-label">{data.awardsLabel}</span>
               <span className="wk-foot-val accent">{section.awards.join('  ·  ')}</span>
             </p>
           )}
-          {section.footer && <p className="wk-foot-line">{section.footer}</p>}
+          {section.footer && (
+            <p className={`wk-foot-line${section.footerLabel ? ' has-block-label' : ''}`}>
+              {section.footerLabel && <span className="wk-foot-label">{section.footerLabel}</span>}
+              <span className="wk-foot-val">{section.footer}</span>
+            </p>
+          )}
         </div>
       )}
     </div>
   )
 }
 
-// 全屏沉浸详情：渲染该作品的 md（banner + 标题 + markdown 正文 + 外链）；
-// 无 md 时回退到占位 banner + meta/标签简介
+// Fullscreen detail modal: renders work markdown or fallback placeholder
 function WorkDetail({
   item,
   data,
@@ -126,10 +140,8 @@ function WorkDetail({
   const doc = getWorkDoc(item.slug)
   const title = (doc && doc.title) || item.name
   const banner = doc && doc.banner
-  // 有 md 详情时展示完整信息；无 md 时详情页只保留标题 + 统一占位文案
   const link = doc ? doc.link || item.link : null
   const tags = doc ? doc.tags || item.tags : null
-  // 副标题不含年份；标签单独做 badge 展示
   const sub = doc ? [item.meta, doc.role].filter(Boolean).join('  ·  ') : ''
 
   return (
@@ -185,7 +197,6 @@ function WorkDetail({
               </ReactMarkdown>
             </div>
           ) : (
-            // 无 md：演示详情页支持的组件 —— 介绍文本 + 图片/视频占位 + 跳转按钮
             <>
               <p className="wk-detail-desc">{data.detailPlaceholder}</p>
               <div className="wk-detail-ph-img" aria-hidden="true">
@@ -218,9 +229,9 @@ export default function Works({ lang, innerRef }: { lang: 'en' | 'zh'; innerRef:
   const sections = data.sections
   const count = sections.length
 
-  const [active, setActive] = useState<WorkListItem | null>(null) // 当前打开详情的作品 item
+  const [active, setActive] = useState<WorkListItem | null>(null)
 
-  // 竖滚 pin 转横移：测量整排卡片的实际可横移距离（px），竖滚进度 → 横移
+  // Vertical scroll converted to horizontal translate
   const galleryRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
   const { scrollYProgress } = useScroll({
@@ -228,7 +239,7 @@ export default function Works({ lang, innerRef }: { lang: 'en' | 'zh'; innerRef:
     offset: ['start start', 'end end'],
   })
 
-  // track 实际宽度 - 视口宽 = 需要横移的距离；随尺寸/语言变化重测
+  // Measure scroll range
   const [scrollRange, setScrollRange] = useState(0)
   useEffect(() => {
     const el = trackRef.current
@@ -244,12 +255,10 @@ export default function Works({ lang, innerRef }: { lang: 'en' | 'zh'; innerRef:
     }
   }, [count, lang])
 
-  // px 数值插值（比 vw 字符串更顺）；竖滚行程与横移 1:1
   const x = useTransform(scrollYProgress, [0, 1], [0, -scrollRange])
-  // 横移到底时「继续下滑」提示渐隐
   const hintOpacity = useTransform(scrollYProgress, [0.85, 1], [1, 0])
 
-  // 详情打开时锁滚动 + ESC 关闭
+  // Lock scroll when detail is open + Escape key to close
   useEffect(() => {
     if (!active) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setActive(null)
