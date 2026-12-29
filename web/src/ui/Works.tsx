@@ -1,11 +1,9 @@
-import { useEffect, useRef, useState, type Ref } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type Ref } from 'react'
 import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
-import rehypeRaw from 'rehype-raw'
 import { WORKS, SECTION_COVERS, type WorkListItem, type WorkSection, type WorksLang } from '../data/works'
 import { getWorkDoc } from '../data/workDocs'
 
+const WorkMarkdown = lazy(() => import('./WorkMarkdown'))
 const EASE = [0.22, 1, 0.36, 1]
 
 // Minimal line in works list: name on left, meta/tags on right
@@ -54,7 +52,7 @@ function SectionCard({
         {cover && (
           <div className="wk-card-cover">
             {!coverError ? (
-              <img src={cover} alt="" onError={() => setCoverError(true)} />
+              <img loading="lazy" decoding="async" src={cover} alt="" onError={() => setCoverError(true)} />
             ) : (
               <div className="wk-card-cover-ph" aria-hidden="true">
                 <span className="wk-card-cover-no">{section.no}</span>
@@ -192,9 +190,9 @@ function WorkDetail({
 
           {doc && doc.body ? (
             <div className="wk-md">
-              <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>
-                {doc.body}
-              </ReactMarkdown>
+              <Suspense fallback={null}>
+                <WorkMarkdown body={doc.body} />
+              </Suspense>
             </div>
           ) : (
             <>

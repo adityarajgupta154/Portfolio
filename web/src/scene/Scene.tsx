@@ -233,16 +233,27 @@ function Man2({
     }
   }, [mixer, animations])
 
+  const invalidate = useThree((state) => state.invalidate)
   const mouse = useRef({ x: 0, y: 0 })
   const smouse = useRef({ x: 0, y: 0 })
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
       mouse.current.x = (e.clientX / window.innerWidth) * 2 - 1
       mouse.current.y = -((e.clientY / window.innerHeight) * 2 - 1)
+      invalidate()
     }
+    const wake = () => invalidate()
+    const resize = new ResizeObserver(wake)
+    resize.observe(document.body)
+    window.addEventListener('scroll', wake, { passive: true })
     window.addEventListener('mousemove', onMove)
-    return () => window.removeEventListener('mousemove', onMove)
-  }, [])
+    wake()
+    return () => {
+      resize.disconnect()
+      window.removeEventListener('scroll', wake)
+      window.removeEventListener('mousemove', onMove)
+    }
+  }, [invalidate])
 
   const isMobile = useRef(
     typeof window !== 'undefined' &&
@@ -268,7 +279,9 @@ function Man2({
   const paraEuler = useRef(new THREE.Euler(0, 0, 0, 'YXZ'))
   const paraQuat = useRef(new THREE.Quaternion())
 
-  useFrame((_, dt) => {
+  useFrame((_, delta) => {
+    // The first delta after idle includes the entire pause.
+    const dt = Math.min(delta, 0.1)
     const a = 1 - Math.pow(cam.damping, dt)
 
     if (!anchorEls.current) {
@@ -326,6 +339,8 @@ function Man2({
     const smoothOff = THREE.MathUtils.smoothstep(frameTarget, RESUME_FRAMES, RESUME_FRAMES + WORKS_ENTRANCE)
     const aEff = THREE.MathUtils.lerp(a, 1, smoothOff)
     frameSmooth.current += (frameTarget - frameSmooth.current) * aEff
+    if (Math.abs(frameTarget - frameSmooth.current) > 0.005) invalidate()
+    else frameSmooth.current = frameTarget
     const frame = frameSmooth.current
 
     if (actions.current.length) {
@@ -383,6 +398,8 @@ function Man2({
       const me = 1 - Math.pow(cam.parallaxEase, dt)
       smouse.current.x += (mouse.current.x - smouse.current.x) * me
       smouse.current.y += (mouse.current.y - smouse.current.y) * me
+      if (Math.abs(mouse.current.x - smouse.current.x) > 0.001 ||
+          Math.abs(mouse.current.y - smouse.current.y) > 0.001) invalidate()
       const ax = THREE.MathUtils.degToRad(cam.parallax)
       paraEuler.current.set(-smouse.current.y * ax, -smouse.current.x * ax, 0)
       paraQuat.current.setFromEuler(paraEuler.current)
@@ -436,6 +453,7 @@ function Man2({
       tmpQuat.current.setFromEuler(tmpEuler.current)
       desiredQuat.current.copy(tmpQuat.current).multiply(e.base)
       e.obj.quaternion.slerp(desiredQuat.current, eye.smooth)
+      if (e.obj.quaternion.angleTo(desiredQuat.current) > 0.001) invalidate()
     }
   })
 

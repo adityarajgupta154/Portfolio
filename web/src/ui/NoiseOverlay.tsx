@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Canvas, invalidate, useFrame } from '@react-three/fiber'
+import { Canvas, useThree, useFrame } from '@react-three/fiber'
 import { DoubleSide, Vector2 } from 'three'
 
 // Fullscreen film noise overlay: standalone Canvas + multiply blend.
@@ -59,6 +59,7 @@ function NoisePlane() {
   const materialRef = useRef<any>(null)
   const resolution = useMemo(() => new Vector2(), [])
   const lastTimeRef = useRef(-999)
+  const invalidate = useThree((s) => s.invalidate)
   const frameRate = 1
 
   useFrame(({ clock, size }) => {
@@ -74,7 +75,7 @@ function NoisePlane() {
   useEffect(() => {
     const interval = setInterval(() => invalidate(), 1000 / frameRate)
     return () => clearInterval(interval)
-  }, [])
+  }, [invalidate])
 
   const uniforms = useMemo(
     () => ({ uTime: { value: 0 }, uResolution: { value: resolution } }),

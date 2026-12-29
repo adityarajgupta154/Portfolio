@@ -4,26 +4,17 @@ import { useProgress } from '@react-three/drei'
 // Fullscreen loading overlay: reads three LoadingManager progress (useProgress).
 // Fades out and unmounts once assets finish loading (progress reaches 100%).
 export default function LoadingScreen() {
-  const { progress } = useProgress()
-  const [reached, setReached] = useState(false)
-  const [hiding, setHiding] = useState(false)
+  const progress = useProgress((state) => state.progress)
   const [removed, setRemoved] = useState(false)
   const peak = useRef(0)
   peak.current = Math.max(peak.current, Math.min(Math.max(progress, 0), 100))
 
+  const hiding = peak.current >= 100
   useEffect(() => {
-    if (progress >= 100) setReached(true)
-  }, [progress])
-
-  useEffect(() => {
-    if (!reached) return
-    const t1 = setTimeout(() => setHiding(true), 400)
-    const t2 = setTimeout(() => setRemoved(true), 1100)
-    return () => {
-      clearTimeout(t1)
-      clearTimeout(t2)
-    }
-  }, [reached])
+    if (!hiding) return
+    const timer = setTimeout(() => setRemoved(true), 600)
+    return () => clearTimeout(timer)
+  }, [hiding])
 
   if (removed) return null
 

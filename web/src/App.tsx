@@ -124,6 +124,7 @@ export default function App() {
       {/* Fixed 3D background */}
       <div className="scene-bg">
         <Canvas
+          frameloop="demand"
           shadows={{ type: THREE.PCFShadowMap }}
           dpr={[1, 1.5]}
           camera={{ position: [0, 5, 19], fov: 39, near: 0.1, far: 500 }}
