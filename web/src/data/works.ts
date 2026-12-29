@@ -164,10 +164,10 @@ export const WORKS: Record<'zh' | 'en', WorksLang> = {
 }
 
 // Section cover images. Located in public/works/covers/
-export const SECTION_COVERS: Record<string, string> = {
-  ad: `${import.meta.env.BASE_URL}works/covers/ad.jpg`,
-  maker: `${import.meta.env.BASE_URL}works/covers/maker.jpg`,
-  product: `${import.meta.env.BASE_URL}works/covers/product.jpg`,
+export const SECTION_COVERS: Record<string, { src: string; width: number; height: number }> = {
+  ad: { src: `${import.meta.env.BASE_URL}works/covers/ad.jpg`, width: 800, height: 444 },
+  maker: { src: `${import.meta.env.BASE_URL}works/covers/maker.jpg`, width: 1024, height: 682 },
+  product: { src: `${import.meta.env.BASE_URL}works/covers/product.jpg`, width: 1024, height: 576 },
 }
 
 // Count number of works in a section

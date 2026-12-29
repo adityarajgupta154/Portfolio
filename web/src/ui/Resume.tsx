@@ -131,11 +131,11 @@ function Group({ group }: { group: ResumeGroup }) {
               aria-label={group.heading || 'LinkedIn'}
               title={group.heading || 'LinkedIn'}
             >
-              <img src={group.logoImg} alt={group.heading || ''} loading="lazy" />
+              <img src={group.logoImg} alt={group.heading || ''} width={256} height={256} loading="lazy" />
             </a>
           ) : (
             <span className="tl-group-logo">
-              <img src={group.logoImg} alt={group.heading || ''} loading="lazy" />
+              <img src={group.logoImg} alt={group.heading || ''} width={256} height={256} loading="lazy" />
             </span>
           )
         )}
@@ -201,11 +201,11 @@ function Entry({ entry, index }: { entry: ResumeEntry; index: number }) {
                 rel="noopener noreferrer"
                 title={entry.logo.alt}
               >
-                <img src={entry.logo.src} alt={entry.logo.alt} loading="lazy" />
+                <img src={entry.logo.src} alt={entry.logo.alt} width={256} height={256} loading="lazy" />
               </a>
             ) : (
               <span className="tl-logo-chip">
-                <img src={entry.logo.src} alt={entry.logo.alt} loading="lazy" />
+                <img src={entry.logo.src} alt={entry.logo.alt} width={256} height={256} loading="lazy" />
               </span>
             )
           )}

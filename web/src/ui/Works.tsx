@@ -3,7 +3,15 @@ import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion'
 import { WORKS, SECTION_COVERS, type WorkListItem, type WorkSection, type WorksLang } from '../data/works'
 import { getWorkDoc } from '../data/workDocs'
 
-const WorkMarkdown = lazy(() => import('./WorkMarkdown'))
+// The document itself ships with the page. Keep it readable if the optional
+// formatter fails to download, even while the modal is animating out.
+function PlainWorkText({ body }: { body: string }) {
+  return <div style={{ whiteSpace: 'pre-wrap' }}>{body}</div>
+}
+
+function loadWorkMarkdown() {
+  return lazy(() => import('./WorkMarkdown').catch(() => ({ default: PlainWorkText })))
+}
 const EASE = [0.22, 1, 0.36, 1]
 
 // Minimal line in works list: name on left, meta/tags on right
@@ -52,7 +60,7 @@ function SectionCard({
         {cover && (
           <div className="wk-card-cover">
             {!coverError ? (
-              <img loading="lazy" decoding="async" src={cover} alt="" onError={() => setCoverError(true)} />
+              <img loading="lazy" decoding="async" {...cover} alt="" onError={() => setCoverError(true)} />
             ) : (
               <div className="wk-card-cover-ph" aria-hidden="true">
                 <span className="wk-card-cover-no">{section.no}</span>
@@ -135,6 +143,8 @@ function WorkDetail({
   onClose: () => void
 }) {
   const [bannerError, setBannerError] = useState(false)
+  // A failed lazy import is cached by React. Retry on the next modal open.
+  const [WorkMarkdown] = useState(loadWorkMarkdown)
   const doc = getWorkDoc(item.slug)
   const title = (doc && doc.title) || item.name
   const banner = doc && doc.banner
@@ -190,7 +200,7 @@ function WorkDetail({
 
           {doc && doc.body ? (
             <div className="wk-md">
-              <Suspense fallback={null}>
+              <Suspense fallback={<span role="status">Loading…</span>}>
                 <WorkMarkdown body={doc.body} />
               </Suspense>
             </div>
