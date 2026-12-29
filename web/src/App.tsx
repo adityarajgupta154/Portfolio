@@ -3,7 +3,6 @@ import { Canvas } from '@react-three/fiber'
 import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion'
 import * as THREE from 'three'
 import Scene from './scene/Scene'
-import NoiseOverlay from './ui/NoiseOverlay'
 import Resume from './ui/Resume'
 import Works from './ui/Works'
 import LoadingScreen from './ui/LoadingScreen'
@@ -166,9 +165,6 @@ export default function App() {
         <div className="hero-meta hm-bl">Code · Art · Play</div>
         <div className="hero-meta hm-right">Creative Tech</div>
       </motion.div>
-
-      {/* Fullscreen film grain overlay */}
-      <NoiseOverlay />
 
       {/* Scrollable content */}
       <main className="content">
