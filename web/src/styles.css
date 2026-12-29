@@ -1460,17 +1460,17 @@ a.tl-group-logo:hover {
   gap: 0.6em;
 }
 
-/* UI style */
+/* Portfolio entrance */
 .loading-screen {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #000000;
-  opacity: 1;
-  transition: opacity 0.6s ease;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  touch-action: none;
+  background: radial-gradient(ellipse at center, #1d3029, #0b1513 76%);
+  transition: opacity 0.52s ease-in-out;
 }
 
 .loading-screen.is-hidden {
@@ -1478,38 +1478,63 @@ a.tl-group-logo:hover {
   pointer-events: none;
 }
 
-.loading-ring {
-  width: clamp(56px, 8vw, 80px);
-  height: clamp(56px, 8vw, 80px);
-  animation: lrSpin 2.4s linear infinite;
+.intro-mark {
+  width: min(76vw, 94vh, 660px);
+  color: var(--ink);
+  transition: transform 0.5s cubic-bezier(0.5, 0, 0.5, 1);
 }
 
-.loading-ring svg {
+.is-hidden .intro-mark {
+  transform: scale(1.09);
+}
+
+.intro-mark svg {
+  display: block;
   width: 100%;
-  height: 100%;
   overflow: visible;
 }
 
-.lr-track {
-  fill: none;
-  stroke: rgba(244, 241, 234, 0.12);
-  stroke-width: 3;
+.intro-mark path {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: assemble 0.84s cubic-bezier(0.2, 0.76, 0.18, 1) var(--delay) backwards;
 }
 
-.lr-arc {
-  fill: none;
-  stroke: #6f906f;
-  stroke-width: 3;
-  stroke-linecap: round;
-  transform: rotate(-90deg);
-  transform-origin: 50% 50%;
-  transition: stroke-dashoffset 0.35s ease;
-  filter: drop-shadow(0 0 6px rgba(111, 144, 111, 0.55));
+.intro-mark path:nth-of-type(1) { --from: translate(-95%, 55%) rotate(-32deg); --delay: 0.32s; }
+.intro-mark path:nth-of-type(2) { --from: translate(-40%, -110%) rotate(26deg); --delay: 0.16s; }
+.intro-mark path:nth-of-type(3) { --from: translate(0, 125%) rotate(90deg); --delay: 0s; }
+.intro-mark path:nth-of-type(4) { --from: translate(0, -125%) rotate(-60deg); --delay: 0.06s; }
+.intro-mark path:nth-of-type(5) { --from: translate(48%, 110%) rotate(-26deg); --delay: 0.22s; }
+.intro-mark path:nth-of-type(6) { --from: translate(95%, -55%) rotate(32deg); --delay: 0.38s; }
+
+@keyframes assemble {
+  from { opacity: 0; transform: var(--from) scale(0.65); }
+  45% { opacity: 1; }
+  to { opacity: 1; transform: none; }
 }
 
-@keyframes lrSpin {
-  to {
-    transform: rotate(360deg);
+.intro-track {
+  width: 30%;
+  height: 2px;
+  margin: 6% auto 0;
+  background: rgba(244, 241, 234, 0.15);
+  animation: intro-track-in 0.45s 0.82s backwards;
+}
+
+.intro-track > div {
+  height: 100%;
+  background: #a8c6a4;
+  transition: transform 0.3s ease;
+}
+
+@keyframes intro-track-in {
+  from { opacity: 0; transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-screen, .intro-mark, .intro-mark path, .intro-track, .intro-track > div {
+    animation: none;
+    transition: none;
   }
 }
 
